@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>70mm Variable Nozzle EDF Test Bench</title>
+<meta name="claude:search" content="Interactive 3D simulator of a 70 mm electric ducted fan thrust stand with a variable exit nozzle. Change throttle, nozzle, 3S or 4S battery and motor KV, and watch airflow, sound and live thrust, current and power gauges.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f2;--card:#fff;--ink:#17202a;--mut:#5d6975;--line:#d3d8de;--acc:#d96510;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141a21;--card:#1d252e;--ink:#eef2f6;--mut:#9aa7b4;--line:#313c48;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141a21;--card:#1d252e;--ink:#eef2f6;--mut:#9aa7b4;--line:#313c48;color-scheme:dark}
+
+
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}body{background:var(--bg);color:var(--ink);font:14px 'Barlow',system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--card)}h1{margin:0;font-size:17px}h2{margin:0;font-size:16px;color:var(--c)}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:6px}
+#mid{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}#stage{flex:1;min-height:120px;position:relative}
+#view{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#b4c0cc,#323c48);border-radius:8px;overflow:hidden;touch-action:none}
+.ov{position:absolute;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}.ov>*{pointer-events:auto;background:rgba(10,18,28,.72);color:#fff;border:0;border-radius:4px;padding:3px 8px;font-size:12px}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.g div{background:var(--card);border-top:3px solid var(--c);border-radius:5px;padding:2px;text-align:center;font-size:10px;color:var(--mut)}.g b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.strip{background:var(--card);border-radius:8px;padding:4px 10px}.strip label{display:grid;grid-template-columns:118px 1fr;align-items:center;gap:8px}
+input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--c,#d96510)}
+aside{min-height:0;display:flex;flex-direction:column}#right{height:33vh}#left{display:none}#tabs{display:flex;gap:4px}#tabs button{flex:1;border-bottom:3px solid var(--c);padding:5px 2px}
+.pane{--c:#e8701a;flex:1;min-height:0;overflow:auto;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:8px;padding:8px 10px}.pane[hidden]{display:none}
+.a{--c:#e8701a}#motor,.m{--c:#d64550}#bench,.b{--c:#2f7de1}#comp,.k{--c:#22a06b}
+label{display:block;margin-top:7px;color:var(--mut)}select,button{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}select{width:100%}button{cursor:pointer;font-weight:600}button.on{background:var(--c,#d96510);border-color:var(--c,#d96510);color:#fff}
+.r{display:flex;gap:6px;margin-top:6px}.r>*{flex:1;min-width:0}#stop{background:#c62828;color:#fff;border-color:#c62828}
+dl{display:grid;grid-template-columns:1fr auto;margin:8px 0 0}dt,dd{margin:0;padding:3px 0;border-bottom:1px solid var(--line)}dt{color:var(--mut)}dd{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#cells{display:flex;gap:4px;margin-top:8px}#cells div{flex:1;background:var(--c);color:#111;border-radius:4px;text-align:center;font-weight:700;font-size:12px;padding:3px}
+#msg{font-weight:700;color:#e0453a}#msg:empty{display:none}#log{--c:#22a06b}#stage.warn{outline:3px solid #e0453a;animation:w .6s infinite alternate}@keyframes w{to{outline-color:transparent}}@media(prefers-reduced-motion:reduce){#stage.warn{animation:none}}table{width:100%;border-collapse:collapse;text-align:center}td,th{border-bottom:1px solid var(--line);padding:4px}canvas{display:block;max-width:100%}small{color:var(--mut)}
+@media(min-width:900px){main{display:grid;grid-template-columns:290px minmax(0,1fr) 310px;grid-template-rows:minmax(0,1fr)}#left{display:flex;grid-column:1;grid-row:1}#mid{grid-column:2;grid-row:1}#right{grid-column:3;grid-row:1;height:auto}.g b{font-size:24px}.g div{font-size:12px}}
+</style></head><body><header><h1>70mm variable nozzle EDF test bench</h1><button id="stop">Emergency stop</button></header><main>
+<aside id="left"></aside>
+<div id="mid"><div id="stage"><div id="view"></div>
+<div class="ov" style="top:6px"><button data-v="0.55,0.22">3D</button><button data-v="0,0">Side</button><button data-v="-1.5708,0">Intake</button><button data-v="1.5708,0">Exhaust</button><button id="see">Cutaway</button><button id="snd">Sound</button></div>
+<div class="ov" style="bottom:6px"><span>Length 116 mm</span><span>Height 111.34 mm</span><span>Duct Ø 70 mm</span><span>Fan Ø 67 mm, 12 blades</span><span id="ex"></span></div></div>
+<div id="msg" role="status"></div><div class="g"><div class="k">Thrust g<b id="T">0</b></div><div class="k">Thrust N<b id="F">0</b></div><div class="a">Current A<b id="I">0</b></div><div class="a">Voltage V<b id="V">0</b></div><div class="a">Power W<b id="P">0</b></div><div class="m">RPM<b id="N">0</b></div><div class="k">g/W<b id="E">0</b></div><div class="b">Exit m/s<b id="U">0</b></div><div class="m">ESC °C<b id="H">0</b></div><div class="a">Battery %<b id="S">0</b></div></div>
+<div class="strip b"><label><span>Throttle <b id="ls"></b></span><input id="thr" type="range" max="100" value="0"></label><label><span>Volume</span><input id="vol" type="range" max="100" value="70"></label><label><span>Nozzle close <b id="ln"></b></span><input id="noz" type="range" max="100" value="0"></label>
+<div class="r" style="margin:0"><button id="op">Open</button><button id="cl">Converged</button><button id="sw">Auto cycle</button></div></div></div>
+<aside id="right"><div id="tabs"><button data-t="batt">Battery</button><button class="m" data-t="motor">Motor</button><button class="b" data-t="bench">Bench</button><button class="k" data-t="comp">Compare</button><button class="k" data-t="log">Test log</button></div>
+<section class="pane" id="batt"><h2>LiPo battery</h2><div class="r"><button id="s3">3S 11.1V</button><button id="s4" class="on">4S 14.8V</button></div>
+<div class="r"><label>mAh<select id="cap"><option>2200</option><option selected>3300</option><option>4000</option><option>5000</option></select></label><label>C rating<select id="crate"><option>25</option><option>30</option><option selected>40</option><option>60</option></select></label></div><div id="cells"></div>
+<dl><dt>Nominal, 3.7 V/cell</dt><dd id="bn">–</dd><dt>Full, 4.2 V/cell</dt><dd id="bf">–</dd><dt>Cut-off, 3.3 V/cell</dt><dd id="bm">–</dd><dt>Energy</dt><dd id="be">–</dd><dt>Max current</dt><dd id="bx">–</dd><dt>Current now</dt><dd id="bc">–</dd><dt>Used</dt><dd id="bu">–</dd><dt>Time left</dt><dd id="bt">–</dd></dl>
+<div class="r"><button id="fast">Drain ×10</button><button id="full">Recharge</button></div></section>
+<section class="pane" id="motor"><h2>Motor and ESC</h2><label>Motor preset<select id="mp"><option value="2500">BR2207S 2500KV (manual)</option><option value="1800">1800KV class</option><option value="2300">2300KV class</option><option value="2800">2800KV class</option></select></label>
+<label>KV <b id="lk"></b><input id="kv" type="range" min="1500" max="3500" step="100" value="2500"></label><label>ESC rating, A<select id="esc"><option>30</option><option>40</option><option selected>60</option></select></label>
+<dl><dt>No-load RPM</dt><dd id="m0">–</dd><dt>Loaded RPM (est.)</dt><dd id="m1">–</dd><dt>Fan tip speed</dt><dd id="m2">–</dd><dt>Blade pass frequency</dt><dd id="m3">–</dd><dt>ESC load</dt><dd id="m4">–</dd><dt>Motor temp (est.)</dt><dd id="m5">–</dd></dl></section>
+<section class="pane" id="bench"><h2>Nozzle and air</h2><label>Converged exit Ø (assumed) <b id="ld"></b><input id="dia" type="range" min="48" max="64" value="55"></label><label>Air temperature <b id="la"></b><input id="amb" type="range" max="50" value="29"></label>
+<dl><dt>Exit diameter now</dt><dd id="z0">–</dd><dt>Exit area now</dt><dd id="z1">–</dd><dt>Petal angle</dt><dd id="z2">–</dd><dt>Air mass flow (est.)</dt><dd id="z3">–</dd></dl></section>
+<section class="pane" id="comp"><h2>Full throttle comparison</h2><table><thead><tr><th>Nozzle</th><th>g</th><th>A</th><th>g/W</th><th>m/s</th></tr></thead><tbody id="tb"></tbody></table>
+<canvas id="ch" width="600" height="300" style="width:100%"></canvas><small>Orange: open. Blue: converged. Calibrated to the Mech Ninja table at 2500KV and 29°C; other settings are estimates. EDF design and test data: Mech Ninja, www.themechninja.com (CC BY-NC-SA 4.0).</small></section><section class="pane k" id="log"><h2>Test log</h2><div class="r"><button id="run">Run auto test</button><button id="rec">Record now</button><button id="clr">Clear</button></div>
+<table><thead><tr><th>Nozzle</th><th>Thr</th><th>g</th><th>A</th><th>g/W</th></tr></thead><tbody id="lg"></tbody></table><h2 style="margin-top:8px">Thrust, last 30 s</h2><canvas id="tr" width="600" height="200" style="width:100%;background:#0c1c12;border-radius:6px"></canvas></section></aside></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t;
+// [thrust g, current A, loaded V] from the manual
+const D={3:[[482,22.85,11.21],[334,20.03,11.19]],4:[[685,34,14.28],[506,28.33,14.06]]};
+let cells=4,soc=1,noz=0,rpm=0,heat=29,sweep=0,fast=1,cut='',see=0;
+const vcell=s=>{const p=[[0,3.3],[.2,3.73],[.5,3.82],[.8,3.98],[1,4.2]];for(let i=1;i<5;i++)if(s<=p[i][0])return lerp(p[i-1][1],p[i][1],(s-p[i-1][0])/(p[i][0]-p[i-1][0]));return 4.2};
+function solve(s,n,charge){
+ const k=$('kv').value/2500,rho=302/(273+ +$('amb').value),oc=cells*vcell(charge);
+ const e=c=>{const d=D[cells][c],o=D[7-cells][c];return[d,Math.log(d[0]/o[0])/Math.log(d[2]/o[2]),Math.log(d[1]/o[1])/Math.log(d[2]/o[2])]};
+ const run=c=>{const[d,pt,pi]=e(c);let V=d[2],I=0;for(let j=0;j<25;j++){I=d[1]*Math.pow(V/d[2],pi)*k**3*s**3*rho;const nv=Math.max(cells*2.8,oc-(cells*4.2-d[2])*(I/d[1])*(3300/$('cap').value)*Math.sqrt(40/$('crate').value));V=(V+nv)/2}return{T:d[0]*Math.pow(V/d[2],pt)*k*k*s*s*rho,I,V}};
+ const a=run(0),b=run(1),r={T:lerp(a.T,b.T,n),I:lerp(a.I,b.I,n),V:lerp(a.V,b.V,n)};
+ const dm=lerp(68,+$('dia').value,n)/1000;r.P=r.V*r.I;r.U=Math.sqrt(r.T*.00981/(1.2*rho*Math.PI*dm*dm/4));r.N=$('kv').value*r.V*s*.8;return r}
+
+/* 3D */
+const box=$('view'),R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(R.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,300);
+sc.add(new THREE.HemisphereLight(0xffffff,0x445566,.85));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(-5,12,10);sc.add(dl);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,side:2},o));
+const pla=M(0xc3c8ce),shell=M(0xc3c8ce),blk=M(0x1d2024),red=M(0xb3202c,{metalness:.5}),alu=M(0xaab0b6,{metalness:.7,roughness:.35});
+function add(g,m,x=0,y=0,z=0,p=sc){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
+const B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),C=(r,h,open)=>new THREE.CylinderGeometry(r,r,h,40,1,!!open);
+const G=()=>{const g=new THREE.Group();sc.add(g);return g},eng=G();
+const lathe=pts=>{const m=add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[1],p[0])),56),shell,0,0,0,eng);m.rotation.z=-Math.PI/2;return m};
+lathe([[-3.6,4.5],[-3.9,4.25],[-3.7,3.75],[-3,3.52],[2.2,3.52],[2.2,3.85],[-2.9,3.85],[-3.5,4.5],[-3.6,4.5]]);
+lathe([[2.2,3.95],[3.4,3.95],[3.4,3.6],[2.2,3.55]]);
+const fan=new THREE.Group();fan.position.x=-2.1;eng.add(fan);
+const cyl=(r,h,m,x,p)=>{const o=add(C(r,h),m,x,0,0,p);o.rotation.z=Math.PI/2;return o};
+cyl(1.35,1,pla,0,fan);cyl(.45,.5,red,-.7,fan);cyl(.18,1,alu,-.9,fan);
+for(let i=0;i<12;i++){const a=new THREE.Group();a.rotation.x=i*Math.PI/6;fan.add(a);const b=add(B(.14,2,1.05),pla,0,2.3,0,a);b.rotation.y=.65}
+const disc=cyl(3.35,.05,M(0x8b939c,{transparent:true,opacity:0,depthWrite:false}),-2.1,eng);
+cyl(1.35,2,red,-.4,eng);
+for(let i=0;i<4;i++){const a=new THREE.Group();a.rotation.x=i*Math.PI/2+.4;eng.add(a);add(B(2,2.2,.16),pla,.9,2.35,0,a)}
+const slider=new THREE.Group();eng.add(slider);const ring=add(new THREE.TorusGeometry(4.15,.18,8,60),blk,0,0,0,slider);ring.rotation.y=Math.PI/2;
+const petals=[],links=[];
+for(let i=0;i<8;i++){const a=new THREE.Group();a.rotation.x=i*Math.PI/4;eng.add(a);
+ const h=new THREE.Group();h.position.set(3.3,3.85,0);a.add(h);petals.push(h);
+ const sh=new THREE.Shape();[[0,-1.55],[4.1,-1.2],[4.35,-.85],[4.35,.85],[4.1,1.2],[0,1.55]].forEach((p,j)=>j?sh.lineTo(...p):sh.moveTo(...p));
+ const f=add(new THREE.ShapeGeometry(sh),pla,0,0,0,h);f.rotation.x=Math.PI/2;
+ add(B(1.5,.45,.22),pla,.8,.2,0,h);
+ const l=add(B(1,.14,.25),blk,0,4.2,0,a);links.push(l)}
+const arms=[];[0,2.2,-2.2].forEach(q=>{const a=new THREE.Group();a.rotation.x=q;eng.add(a);add(B(2,1,1.3),M(0x25282d),-1.3,4.55,0,a);add(B(1.6,.5,.04),M(0xc2457a),-1.3,4.55,.68,a);
+ const h=new THREE.Group();h.position.set(-.5,4.6,.8);a.add(h);add(B(.25,1.2,.15),blk,0,.4,0,h);arms.push(h);add(B(1.6,.15,.2),blk,.5,4.7,.8,a)});
+add(B(3,1,2.6),pla,0,-4.2,0,eng);add(B(1.2,4.5,1.2),alu,0,-6.8,0);add(B(1.5,.9,1.5),blk,0,-8.9,0);
+[-3,3].forEach(z=>add(B(17,.6,.9),alu,1,-9.6,z));[-6,0,8].forEach(x=>add(B(.9,.6,6),alu,x,-9.6,0));
+add(B(20,.4,13),M(0xf2f2f0),1,-10.1,0);
+const bat=add(B(5,1.5,2.2),M(0xe8701a),-6,-8.5,3.6);
+add(B(2.4,.6,1.3),blk,-2,-9,3.6); // ESC
+const lc=document.createElement('canvas');lc.width=256;lc.height=160;const lx=lc.getContext('2d'),tex=new THREE.CanvasTexture(lc);
+const mt=add(B(5,3,.8),pla,5,-8.2,4.2);mt.rotation.x=-.35;add(new THREE.PlaneGeometry(4.4,2.6),new THREE.MeshBasicMaterial({map:tex}),0,0,.42,mt);
+const wire=(c,p)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(v=>new THREE.Vector3(...v))),30,.09,6),M(c));
+[-.3,0,.3].forEach(d=>wire(0x15171a,[[0,-3.6,1+d],[-.5,-6,3+d],[-1,-9,3.6+d]]));
+wire(0xcc2222,[[-3,-9,3.9],[-3.8,-9.5,4.5],[-4,-8.5,3.9]]);wire(0x111111,[[-3,-9,3.3],[-3.6,-9.6,3],[-4,-8.6,3.3]]);
+[0xee8a22,0xc33].forEach((c,i)=>wire(c,[[-1,3.8,2.4+i*.2],[-3,0,4.6+i*.2],[-1,-6,4+i*.2],[3,-8.8,4]]));
+/* air */
+const NP=1100,pos=new Float32Array(NP*3),col=new Float32Array(NP*3),pt=[...Array(NP)].map(()=>({x:-14+Math.random()*33,u:.4+.6*Math.sqrt(Math.random()),a:Math.random()*7}));
+const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(pos,3));ag.setAttribute('color',new THREE.BufferAttribute(col,3));
+const air=new THREE.Points(ag,new THREE.PointsMaterial({size:.17,vertexColors:true,transparent:true,depthWrite:false}));sc.add(air);
+function flow(dt,U,re){air.material.opacity=clamp(U/15,0,.95);pt.forEach((p,i)=>{
+ const rad=x=>x<-3.6?3.6+(-3.6-x)*.42:x<3.3?3.3:x<7.6?lerp(3.3,re,(x-3.3)/4.3):re+(x-7.6)*.13;
+ const r=rad(p.x);p.x+=dt*U*.28*Math.pow(3.3/r,1.6);if(p.x>19){p.x=-14;p.a=Math.random()*7}
+ if(p.x>-2)p.a+=dt*U*(p.x<3?.04:.012);const q=r*p.u;pos.set([p.x,Math.cos(p.a)*q,Math.sin(p.a)*q],i*3);
+ col.set(p.x<-2?[.1,.5,1]:p.x<7.6?[.6,.9,1]:[1,.55,.15],i*3)});
+ ag.attributes.position.needsUpdate=ag.attributes.color.needsUpdate=true}
+/* camera */
+let az=.55,el=.22,dist=36;const ptr=new Map();let pinch=0;
+box.onpointerdown=e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);box.setPointerCapture(e.pointerId)};
+box.onpointerup=box.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0};
+box.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;if(ptr.size<2){az-=(e.clientX-o[0])*.008;el=clamp(el+(e.clientY-o[1])*.006,-.3,1.4)}ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)dist=clamp(dist*pinch/d,14,70);pinch=d}};
+box.addEventListener('wheel',e=>{e.preventDefault();dist=clamp(dist*(1+e.deltaY*.001),14,70)},{passive:false});
+/* sound */
+let au,nodes,out;
+function sound(){if(au){au.close();au=null;$('snd').classList.remove('on');return}
+ au=new(window.AudioContext||window.webkitAudioContext)();out=au.createGain();out.gain.value=$('vol').value/100;out.connect(au.destination);const buf=au.createBuffer(1,au.sampleRate*2,au.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const n=au.createBufferSource();n.buffer=buf;n.loop=true;const f=au.createBiquadFilter();f.type='bandpass';f.Q.value=.6;
+ const mk=(t)=>{const o=au.createOscillator(),g=au.createGain();o.type=t;g.gain.value=0;o.connect(g).connect(out);o.start();return[o,g]};
+ const ng=au.createGain();ng.gain.value=0;n.connect(f).connect(ng).connect(out);n.start();nodes={f,ng,w:mk('sine'),m:mk('sawtooth')};$('snd').classList.add('on')}
+/* UI */
+function refresh(){$('ls').textContent=$('thr').value+'%';$('ln').textContent=$('noz').value+'%';$('lk').textContent=$('kv').value;$('la').textContent=$('amb').value+'°C';$('ld').textContent=$('dia').value+'mm';
+ $('tb').innerHTML=['Open','Converged'].map((n,i)=>{const r=solve(1,i,1);return`<tr><td>${n}</td><td>${r.T|0}</td><td>${r.I.toFixed(1)}</td><td>${(r.T/r.P).toFixed(2)}</td><td>${r.U|0}</td></tr>`}).join('')}
+function chart(T){const c=$('ch'),x=c.getContext('2d');x.clearRect(0,0,600,300);const max=Math.max(solve(1,0,1).T,100)*1.1,X=s=>45+s*540,Y=t=>270-t/max*255;
+ x.font='18px sans-serif';x.fillStyle=x.strokeStyle='#888';x.lineWidth=1;for(let i=0;i<=4;i++){x.fillText(Math.round(max*i/4),0,Y(max*i/4)+5);x.fillText(i*25+'%',X(i/4)-20,295);x.beginPath();x.moveTo(45,Y(max*i/4));x.lineTo(585,Y(max*i/4));x.globalAlpha=.3;x.stroke();x.globalAlpha=1}
+ ['#e8701a','#2f7de1'].forEach((col,n)=>{x.strokeStyle=col;x.lineWidth=4;x.beginPath();for(let i=0;i<=20;i++){const t=solve(i/20,n,1).T;i?x.lineTo(X(i/20),Y(t)):x.moveTo(X(0),Y(t))}x.stroke()});
+ x.fillStyle='#d33';x.beginPath();x.arc(X($('thr').value/100),Y(T),8,0,7);x.fill()}
+document.querySelectorAll('input,select').forEach(e=>e.oninput=()=>{if(e.id=='noz')sweep=0,$('sw').classList.remove('on');if(e.id=='thr'&&e.value==0)cut='';refresh()});
+const setN=v=>{sweep=0;$('sw').classList.remove('on');$('noz').value=v;refresh()};$('op').onclick=()=>setN(0);$('cl').onclick=()=>setN(100);
+$('sw').onclick=()=>$('sw').classList.toggle('on',sweep=!sweep);
+[3,4].forEach(n=>$('s'+n).onclick=()=>{cells=n;soc=1;cut='';$('s3').classList.toggle('on',n==3);$('s4').classList.toggle('on',n==4);bat.scale.y=n/4;refresh()});
+$('mp').onchange=e=>{$('kv').value=e.target.value;refresh()};$('snd').onclick=sound;$('see').onclick=()=>{see=!see;shell.transparent=see;shell.opacity=see?.25:1;shell.depthWrite=!see;shell.needsUpdate=true;$('see').classList.toggle('on',see)};
+$('stop').onclick=()=>{$('thr').value=0;cut='';refresh()};$('fast').onclick=()=>{fast=fast>1?1:10;$('fast').classList.toggle('on',fast>1)};$('full').onclick=()=>{soc=1;cut=''};
+let s=0,last=performance.now(),t=0,ui=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+ if(sweep){$('noz').value=50-50*Math.cos(t*1.2);$('ln').textContent=$('noz').value+'%'}
+ const goal=cut?0:$('thr').value/100;s+=(goal-s)*Math.min(1,dt*4);if(s<.003)s=0;
+ noz+=clamp($('noz').value/100-noz,-dt*1.8,dt*1.8);
+ const r=solve(s,noz,soc),amb=+$('amb').value,lim=+$('esc').value;
+ soc=Math.max(0,soc-r.I*dt*fast/3600/($('cap').value/1000));
+ heat+=(amb+55*(r.I/lim)**2-heat)*dt/15;
+ if(heat>105)cut='ESC overheated and cut out. Set throttle to zero and let it cool.';
+ if(s>.05&&(soc<=0||r.V<cells*3.3))cut='Low voltage cut-off: recharge the battery.';
+ rpm=r.N;const spin=rpm/28000*38;fan.rotation.x+=spin*dt;disc.material.opacity=clamp(rpm/40000,0,.45);
+ const sh=s*s*.025;eng.position.set((Math.random()-.5)*sh,(Math.random()-.5)*sh,0);
+ const re=lerp(68,+$('dia').value,noz)/20,ang=Math.atan((3.85-re)/4.35);
+ petals.forEach(p=>p.rotation.z=-ang);slider.position.x=1.1+noz*.9;
+ links.forEach(l=>{const a=slider.position.x,b=4.3,y1=4.2,y2=3.85-Math.sin(ang)+.35;l.position.set((a+b)/2,(y1+y2)/2,0);l.scale.x=Math.hypot(b-a,y2-y1);l.rotation.z=Math.atan2(y2-y1,b-a)});
+ arms.forEach(a=>a.rotation.z=.6-noz*1.2);
+ flow(dt,r.U,re);
+ if(au){const bpf=clamp(rpm/5,30,9000);nodes.f.frequency.value=300+rpm/9+noz*900;nodes.ng.gain.value=s*s*.22;nodes.w[0].frequency.value=bpf;nodes.w[1].gain.value=s*.035;nodes.m[0].frequency.value=Math.max(30,rpm/60);nodes.m[1].gain.value=s*.04}
+ if((ui+=dt)>.12){ui=0;const n=s?(Math.random()-.5)*4*s:0,T=Math.max(0,r.T+n);
+  [['T',T|0],['I',r.I.toFixed(1)],['V',r.V.toFixed(2)],['P',r.P|0],['N',Math.round(rpm/100)*100],['E',r.P>5?(r.T/r.P).toFixed(2):'0'],['U',r.U|0],['H',heat|0],['S',soc*100|0]].forEach(([k,v])=>$(k).textContent=v);
+  $('msg').textContent=cut||(r.I>lim?'Warning: current above ESC rating':r.I>$('cap').value*$('crate').value/1000?'Warning: current above battery C rating':'');
+  lx.fillStyle='#c3c8ce';lx.fillRect(0,0,256,160);lx.fillStyle='#1d3fa8';lx.fillRect(10,10,236,60);lx.fillStyle='#fff';lx.font='22px monospace';lx.fillText(r.I.toFixed(2)+'A  '+r.V.toFixed(2)+'V',20,36);lx.fillText(r.P.toFixed(1)+'W',20,62);
+  lx.fillStyle='#b8e6a0';lx.fillRect(10,82,236,68);lx.fillStyle='#152010';lx.font='bold 52px monospace';lx.fillText((T|0)+' g',30,134);tex.needsUpdate=true;chart(r.T);
+  const cap=+$('cap').value,C=+$('crate').value,cv=r.V/cells,set=(k,v)=>$(k).textContent=v;
+  set('F',(T*.00981).toFixed(2));const mm=re*20,ar=Math.PI*mm*mm/400;set('ex','Exit Ø '+mm.toFixed(1)+' mm');set('z0',mm.toFixed(1)+' mm');set('z1',ar.toFixed(1)+' cm²');set('z2',(ang*180/Math.PI).toFixed(1)+'°');set('z3',Math.round(302/(273+amb)*1.2*ar/10*r.U)+' g/s');
+  set('bn',(cells*3.7).toFixed(1)+' V');set('bf',(cells*4.2).toFixed(1)+' V');set('bm',(cells*3.3).toFixed(1)+' V');set('be',(cells*3.7*cap/1000).toFixed(1)+' Wh');set('bx',cap*C/1000+' A');
+  set('bc',r.I.toFixed(1)+' A ('+(r.I*1000/cap).toFixed(1)+'C)');set('bu',Math.round((1-soc)*cap)+' mAh');
+  const left=soc*cap*3.6/r.I;set('bt',r.I>.5?Math.floor(left/60)+' min '+Math.floor(left%60)+' s':'–');
+  $('cells').innerHTML=Array.from({length:cells},(_,i)=>`<div>C${i+1}<br>${cv.toFixed(2)} V</div>`).join('');
+  set('m0',Math.round($('kv').value*r.V));set('m1',Math.round(rpm));set('m2',Math.round(rpm*Math.PI*.067/60)+' m/s');set('m3',Math.round(rpm/5)+' Hz');set('m4',Math.round(r.I/lim*100)+' %');set('m5',Math.round(amb+(heat-amb)*1.4)+' °C')}
+ const w=box.clientWidth,h=box.clientHeight;if(R.domElement.width!=Math.floor(w*R.getPixelRatio())||R.domElement.height!=Math.floor(h*R.getPixelRatio())){R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ const d=dist*Math.max(1,1.25/cam.aspect);cam.position.set(Math.sin(az)*Math.cos(el)*d,Math.sin(el)*d-1,Math.cos(az)*Math.cos(el)*d);cam.lookAt(1,-2.5,0);
+ R.render(sc,cam);requestAnimationFrame(loop)}
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+dl.castShadow=true;dl.intensity=.8;dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-18,right:18,top:18,bottom:-18});
+const rim=new THREE.DirectionalLight(0x99bbff,.4);rim.position.set(10,4,-10);sc.add(rim);
+for(let i=0;i<8;i++){const a=new THREE.Group();a.rotation.x=i*Math.PI/4+.39;eng.add(a);[2.45,3.15].forEach(x=>add(new THREE.SphereGeometry(.14,10,8),alu,x,3.98,0,a))}
+sc.traverse(o=>{if(o.isMesh&&o!==disc){o.castShadow=o.receiveShadow=true}});
+add(B(30,.3,20),M(0x39424c,{roughness:.95}),1,-10.5,0).receiveShadow=true;
+const bc=document.createElement('canvas');bc.width=256;bc.height=96;const bx=bc.getContext('2d'),bt=new THREE.CanvasTexture(bc);
+const lab=add(new THREE.PlaneGeometry(4.6,1.7),new THREE.MeshBasicMaterial({map:bt}),0,.76,0,bat);lab.rotation.x=-Math.PI/2;
+const label=()=>{bx.fillStyle='#e8701a';bx.fillRect(0,0,256,96);bx.fillStyle='#111';bx.font='bold 34px sans-serif';bx.fillText(cells+'S '+(cells*3.7).toFixed(1)+'V',14,40);bx.fillText($('cap').value+'mAh '+$('crate').value+'C',14,80);bt.needsUpdate=true};
+['s3','s4','cap','crate'].forEach(k=>$(k).addEventListener('click',label));['cap','crate'].forEach(k=>$(k).addEventListener('change',label));label();
+const tabs=[...document.querySelectorAll('#tabs button')],wide=matchMedia('(min-width:900px)');let tab='batt';
+function layout(){const w=wide.matches;(w?$('left'):$('right')).appendChild($('batt'));if(w&&tab=='batt')tab='motor';
+ tabs.forEach(b=>{b.hidden=w&&b.dataset.t=='batt';b.classList.toggle('on',b.dataset.t==tab);$(b.dataset.t).hidden=!(b.dataset.t==tab||w&&b.dataset.t=='batt')})}
+tabs.forEach(b=>b.onclick=()=>{tab=b.dataset.t;layout()});wide.addEventListener('change',layout);layout();
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>[az,el]=b.dataset.v.split(',').map(Number));
+refresh();requestAnimationFrame(loop);
+/* effects */
+function beep(f,d=.08,v=.08,at=0,type='square',f2=f){if(!au)return;const o=au.createOscillator(),g=au.createGain(),t0=au.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t0);o.frequency.linearRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(out);o.start(t0);o.stop(t0+d)}
+$('vol').oninput=e=>{if(out)out.gain.value=e.target.value/100};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='snd')[600,800,1100].forEach((f,i)=>beep(f,.12,.08,i*.16));else if(b.id=='stop')beep(700,.5,.15,0,'sawtooth',80);else beep(1500,.03,.04)});
+let oldN=0,oldT=0,tick=0,steps=null,si=0,wait=0;const hist=[];
+const record=()=>{$('lg').insertAdjacentHTML('beforeend',`<tr><td>${+$('noz').value>50?'Conv.':'Open'}</td><td>${$('thr').value}%</td><td>${$('T').textContent}</td><td>${$('I').textContent}</td><td>${$('E').textContent}</td></tr>`);beep(1800,.1,.08)};
+const apply=()=>{$('thr').value=steps[si][0];$('noz').value=steps[si][1];sweep=0;wait=0;refresh()};
+const endTest=()=>{steps=null;$('run').classList.remove('on')};
+$('run').onclick=()=>{if(steps){endTest();$('thr').value=0;refresh();return}steps=[0,100].flatMap(n=>[25,50,75,100].map(t=>[t,n]));si=0;$('run').classList.add('on');apply()};
+$('rec').onclick=record;$('clr').onclick=()=>$('lg').innerHTML='';$('stop').addEventListener('click',endTest);
+setInterval(()=>{const n=+$('noz').value,t=+$('thr').value;tick++;
+ if(Math.abs(n-oldN)>1)beep(330,.1,.05,0,'sawtooth',430);if(t>0&&oldT==0)[900,1200].forEach((f,i)=>beep(f,.09,.07,i*.12));oldN=n;oldT=t;
+ const warn=!!$('msg').textContent;$('stage').classList.toggle('warn',warn);if(warn&&tick%8==0)beep(950,.2,.1);
+ if(steps){if(cut)endTest();else if(++wait>=25){record();if(++si<steps.length)apply();else{endTest();$('thr').value=0;refresh()}}}
+ hist.push(+$('T').textContent);if(hist.length>300)hist.shift();
+ const c=$('tr').getContext('2d'),m=Math.max(100,...hist)*1.1;c.clearRect(0,0,600,200);c.strokeStyle='#7dffa8';c.lineWidth=3;c.beginPath();hist.forEach((v,i)=>c.lineTo(i*2,195-v/m*185));c.stroke();c.fillStyle='#7dffa8';c.font='20px sans-serif';c.fillText(Math.round(m)+' g',8,22)},100);
+/* jet: pressure rings and motor heat glow (an EDF has no flame) */
+const rings=[...Array(7)].map((_,i)=>add(new THREE.TorusGeometry(1,.035,6,48),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,depthWrite:false}),0,0,0));
+rings.forEach(r=>r.rotation.y=Math.PI/2);let ph=0;
+(function fx(){ph=(ph+s*.012)%1;const re=lerp(68,+$('dia').value,noz)/20;rings.forEach((r,i)=>{const u=(i/7+ph)%1,k=re*(1+u*.8);r.position.x=7.7+u*12;r.scale.set(k,k,k);r.material.opacity=s*(1-u)*.55});
+ red.emissive.setRGB(clamp((heat-45)/60,0,1),0,0);requestAnimationFrame(fx)})();
+</script></body></html>
